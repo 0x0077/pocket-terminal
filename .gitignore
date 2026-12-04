@@ -1,0 +1,6 @@
+/target/
+/web/pkg/
+/.pocket-terminal/
+/dist/
+/tasks/
+.DS_Store

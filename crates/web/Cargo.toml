@@ -1,0 +1,19 @@
+[package]
+name = "pocket-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+vt100 = { version = "0.18", default-features = false }
+base64 = { version = "0.22", default-features = false, features = ["alloc"] }
+pocket-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+wasm-bindgen = "=0.2.130"
+wasm-bindgen-futures = "0.4.80"
+js-sys = "0.3.107"
+web-sys = { version = "0.3.107", features = ["Window", "Document", "Element", "HtmlElement", "HtmlInputElement", "HtmlTextAreaElement", "HtmlButtonElement", "Event", "EventTarget", "Node", "NodeList", "DomTokenList", "Request", "RequestInit", "RequestMode", "Headers", "Response", "AbortController", "AbortSignal", "VisibilityState", "Location", "History", "Storage", "RequestCache", "CssStyleDeclaration", "DomRect", "HtmlCollection", "WebSocket", "MessageEvent", "CloseEvent", "DocumentFragment", "Text", "KeyboardEvent", "MediaQueryList", "HtmlFormElement", "VisualViewport", "Clipboard", "Navigator", "ScrollToOptions", "ScrollBehavior", "AddEventListenerOptions"] }

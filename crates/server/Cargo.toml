@@ -1,0 +1,47 @@
+[package]
+name = "pocket-terminal"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Keep driving a terminal program on your Mac from your phone"
+readme = "../../README.md"
+keywords = ["terminal", "remote", "mobile", "claude-code", "pty"]
+categories = ["command-line-utilities"]
+
+[dependencies]
+pocket-protocol.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+axum = { version = "0.8", features = ["ws"] }
+axum-server = { version = "0.9", features = ["tls-rustls"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "signal", "sync", "time", "process", "io-util"] }
+clap = { version = "4", features = ["derive"] }
+include_dir = "0.7"
+getrandom = { version = "0.3", features = ["std"] }
+subtle = "2.6"
+rcgen = "0.14"
+bore-cli = "=0.6.0"
+qrcode = { version = "0.14", default-features = false, features = ["svg"] }
+sha2 = "0.10"
+rustls-pemfile = "2"
+tempfile = "3"
+url = "2"
+libc = "0.2"
+vt100 = "0.18"
+base64 = "0.22"
+tower-http = { version = "0.6", default-features = false, features = ["compression-gzip"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"
+core-graphics = { version = "0.25", features = ["elcapitan"] }
+objc2 = "0.6.4"
+objc2-foundation = "0.3.2"
+objc2-app-kit = "0.3.2"
+
+[dev-dependencies]
+tower = { version = "0.5", features = ["util"] }
+
+[[example]]
+name = "relay_test_server"
+path = "../../deploy/relay_test_server.rs"

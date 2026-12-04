@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#ffffff">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Pocket Terminal</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23252624'/%3E%3Cpath d='m16 20 12 12-12 12m19 0h13' fill='none' stroke='white' stroke-width='5'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/boot.js"></script>
+</head>
+<body>
+<div id="app" data-view="pair">
+<header class="topbar"><a class="brand" href="/" aria-label="Pocket Terminal 首页"><span class="brand-icon" aria-hidden="true">›_</span>Pocket Terminal</a><div class="top-actions"><span id="connection" class="connection">未配对</span><button id="logout" class="button quiet" hidden>断开</button></div></header>
+<main>
+<section id="pairing" class="pairing">
+<div id="pair-loading" class="pair-loading" role="status"><span class="loading-mark" aria-hidden="true">›_</span><h1>正在连接你的电脑…</h1><p>任务留在电脑，进度就在手边。</p><span class="loading-dots" aria-hidden="true">•••</span></div>
+<form id="pair-form" class="pair-card" hidden><span class="pair-icon" aria-hidden="true">›_</span><h1>连接你的电脑</h1><p class="muted">用手机扫码，或输入电脑上的配对码。</p><p id="scan-status" class="scan-status" role="status" hidden></p><label for="token">配对码</label><input id="token" type="password" placeholder="粘贴配对码" autocomplete="off" autocapitalize="off" spellcheck="false" required><button id="connect" class="button primary full" type="submit">连接电脑</button><p class="pair-footnote">电脑需保持在线。点击「断开」可清除配对。</p></form>
+</section>
+<section id="workspace" class="workspace" hidden>
+<aside id="sessions-panel" class="sessions-panel"><div class="panel-heading"><div><span class="eyebrow">你的电脑</span><h1>会话 <span id="session-count" class="count">0</span></h1></div><button id="reload-sessions" class="button quiet" type="button">刷新</button></div><p class="section-note">选择一个会话，继续手边的事。</p><p id="server-notice" class="notice" hidden></p><div id="session-list" class="session-list"></div><div id="empty-sessions" class="empty-sessions" hidden><span class="empty-icon" aria-hidden="true">›_</span><h2>还没有会话</h2><p>在电脑上打开终端，再刷新试试。</p></div><div class="sidebar-foot"><span class="status-dot" aria-hidden="true"></span>关闭页面，电脑上的任务继续。</div></aside>
+<section id="terminal-panel" class="terminal-panel">
+<div id="no-selection" class="no-selection"><span class="empty-icon" aria-hidden="true">›_</span><h2>从一个会话开始</h2><p>选择左侧会话，查看进度或回复。</p></div>
+<div id="terminal-content" class="terminal-content" hidden>
+<header class="terminal-heading"><button id="back" class="back" type="button" aria-label="返回所有会话">‹</button><div class="terminal-heading-text"><span id="terminal-app" class="eyebrow"></span><h2 id="terminal-title">Claude Code</h2><span id="session-status" class="session-status" data-state="connecting">连接中</span><span id="snapshot-status" class="snapshot-status">尚未读取</span></div><button id="view-toggle" class="pill" type="button" hidden>终端</button><button id="refresh-output" class="button quiet" type="button">读取输出</button></header>
+<p id="warp-notice" class="warp-notice" hidden>读取输出时会切换电脑窗口，并使用剪贴板。</p>
+<div id="output-toggles" class="output-tools"><label class="toggle"><input id="auto-refresh" type="checkbox"><span>自动刷新</span></label><label class="toggle"><input id="follow" type="checkbox" checked><span>跟随输出</span></label></div>
+<div class="conversation-area">
+<div id="chat-scroll" class="chat-scroll" hidden><div id="chat-empty" class="chat-empty"><span class="chat-logo" aria-hidden="true">›_</span><h2>继续你的工作</h2><p>查看进展，给下一步指令。</p><div class="suggestions"><button type="button" data-example="继续">继续 <span aria-hidden="true">↗</span></button><button type="button" data-example="现在进展如何？">查看进展 <span aria-hidden="true">↗</span></button><button type="button" data-example="运行测试">运行测试 <span aria-hidden="true">↗</span></button></div></div><div id="chat" class="chat" aria-live="polite"></div><div id="chat-pending" class="chat"></div></div>
+<div id="output-scroll" class="output-scroll" tabindex="0" aria-label="终端输出"><pre id="output" class="output">选择会话后读取输出。</pre><div id="history" class="screen history" hidden></div><div id="screen" class="screen" hidden></div></div><span id="measure" class="screen measure" aria-hidden="true">0000000000</span>
+<button id="chat-new-messages" class="new-messages" type="button" hidden>↓ 新消息</button>
+</div>
+<p id="truncated" class="truncated" hidden>内容较长，仅显示最近的输出。</p>
+<div class="controls">
+<div id="working" class="working" hidden><span class="pulse" aria-hidden="true"></span><span id="working-text"></span><span id="working-time" class="working-time"></span><button data-key="escape" class="stop" type="button">停止</button></div>
+<div id="ask" class="ask" role="group" aria-label="需要你确认" hidden></div>
+<form id="send-form" class="composer"><button id="keys-toggle" class="keys-toggle" type="button" aria-label="快捷键" aria-controls="key-drawer" aria-expanded="false">⌘</button><label class="sr-only" for="command">发送消息</label><textarea id="command" rows="1" placeholder="给 Claude 发消息…" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea><span class="composer-hint" aria-hidden="true">Enter 发送 · ⇧ Enter 换行</span><button id="send" class="send" type="submit" aria-label="发送" disabled>↑</button></form>
+<div class="key-drawer-shell"><div id="key-drawer" class="key-row" aria-label="终端快捷键"><button data-key="escape" class="key" type="button">Esc</button><button data-key="interrupt" class="key danger" type="button">Ctrl C</button><button data-key="back_tab" class="key" type="button">⇧Tab</button><button data-key="up" class="key" type="button" aria-label="方向上">↑</button><button data-key="down" class="key" type="button" aria-label="方向下">↓</button><button data-key="enter" class="key" type="button">Enter</button><button data-key="tab" class="key" type="button">Tab</button><button data-key="left" class="key" type="button" aria-label="方向左">←</button><button data-key="right" class="key" type="button" aria-label="方向右">→</button><label id="send-enter-toggle" class="toggle key-toggle"><input id="send-enter" type="checkbox" checked><span>发送后回车</span></label></div></div>
+<div id="switch-row" class="switch-row"><button data-key="previous_tab" type="button">上一标签</button><button data-key="next_tab" type="button">下一标签</button><button data-key="previous_pane" type="button">上一面板</button><button data-key="next_pane" type="button">下一面板</button></div>
+</div></div></section></section>
+</main><div id="message" class="message" role="status" aria-live="polite" hidden></div><footer id="pair-footer" class="page-footer">Pocket Terminal · 连接你的电脑</footer><noscript><p class="noscript">请开启 JavaScript 后重新打开页面。</p></noscript>
+</div>
+</body>
+</html>

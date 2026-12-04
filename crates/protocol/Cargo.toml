@@ -1,0 +1,12 @@
+[package]
+name = "pocket-protocol"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+serde.workspace = true
+vt100 = { version = "0.18", default-features = false }
+
+[dev-dependencies]
+serde_json.workspace = true
