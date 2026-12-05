@@ -1427,7 +1427,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "pocket-protocol"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1436,7 +1436,7 @@ dependencies = [
 
 [[package]]
 name = "pocket-terminal"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "axum",
  "axum-server",
@@ -1469,7 +1469,7 @@ dependencies = [
 
 [[package]]
 name = "pocket-web"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "base64 0.22.1",
  "js-sys",

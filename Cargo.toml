@@ -3,7 +3,7 @@ members = ["crates/server", "crates/web", "crates/protocol"]
 resolver = "2"
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT"
 repository = "https://github.com/0x0077/pocket-terminal"
