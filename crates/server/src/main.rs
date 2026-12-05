@@ -25,9 +25,9 @@ type AppResult<T> = Result<T, Box<dyn std::error::Error>>;
     after_help = "示例：\n  pocket-terminal claude --continue     托管 Claude Code，自动选择 Tailscale 或 Cloudflare\n  pocket-terminal --tailscale zsh       指定通过 Tailscale 连接"
 )]
 struct Options {
-    /// 默认仅监听本机；局域网监听须设置 --tls-host。
-    #[arg(long, default_value = "127.0.0.1:7443")]
-    listen: SocketAddr,
+    /// 默认仅监听本机 127.0.0.1:7443，被占用时自动换下一个端口；局域网监听须设置 --tls-host。
+    #[arg(long)]
+    listen: Option<SocketAddr>,
     /// 局域网 HTTPS 证书的 IP 或主机名；与 --remote 不同时使用。
     #[arg(long)]
     tls_host: Option<String>,
@@ -71,7 +71,15 @@ struct Options {
     command: Vec<String>,
 }
 
+const DEFAULT_LISTEN: SocketAddr =
+    SocketAddr::new(std::net::IpAddr::V4(std::net::Ipv4Addr::LOCALHOST), 7443);
+const PORT_ATTEMPTS: u16 = 32;
+
 impl Options {
+    fn listen(&self) -> SocketAddr {
+        self.listen.unwrap_or(DEFAULT_LISTEN)
+    }
+
     fn explicit_route(&self) -> bool {
         self.local
             || self.remote
@@ -79,7 +87,7 @@ impl Options {
             || self.tailscale
             || self.public_url.is_some()
             || self.tls_host.is_some()
-            || !self.listen.ip().is_loopback()
+            || !self.listen().ip().is_loopback()
     }
 
     fn choose_route(&mut self, tailnet: Option<std::net::Ipv4Addr>) {
@@ -114,7 +122,7 @@ impl Options {
             if self.tls_host.is_some() {
                 return Err("Tailscale 网络已加密，不能同时使用 --tls-host");
             }
-            if !self.listen.ip().is_loopback() || self.listen.port() == 0 {
+            if !self.listen().ip().is_loopback() || self.listen().port() == 0 {
                 return Err(
                     "--tailscale 自动监听 Tailscale 地址，--listen 只用于指定端口，例如 127.0.0.1:7443",
                 );
@@ -124,11 +132,11 @@ impl Options {
             if self.tls_host.is_some() {
                 return Err("公网连接方式自动配置 TLS，不能同时使用 --tls-host");
             }
-            if self.listen.port() == 0 {
+            if self.listen().port() == 0 {
                 return Err("连接端口不能为 0");
             }
         }
-        if self.cloudflare && !self.listen.ip().is_loopback() {
+        if self.cloudflare && !self.listen().ip().is_loopback() {
             return Err("Cloudflare 模式只允许监听回环地址，不能将本地 HTTP 暴露到网络");
         }
         if let Some(address) = &self.public_url {
@@ -143,7 +151,7 @@ impl Options {
             if self.tls_host.is_some() {
                 return Err("--remote 自动为中继主机启用 TLS，不能同时使用 --tls-host");
             }
-            if !self.listen.ip().is_loopback() || self.listen.port() == 0 {
+            if !self.listen().ip().is_loopback() || self.listen().port() == 0 {
                 return Err("--remote 要求 --listen 为回环地址且端口非 0，例如 127.0.0.1:7443");
             }
             let relay = self.relay.as_deref().ok_or(
@@ -156,7 +164,7 @@ impl Options {
             if self.relay.is_some() || self.relay_secret_file.is_some() || self.remote_port != 0 {
                 return Err("--relay、--relay-secret-file 和 --remote-port 需要同时启用 --remote");
             }
-            if !self.listen.ip().is_loopback()
+            if !self.listen().ip().is_loopback()
                 && self.tls_host.is_none()
                 && self.public_url.is_none()
             {
@@ -167,6 +175,23 @@ impl Options {
         }
         Ok(())
     }
+}
+
+fn bind_listener(first: SocketAddr, try_next: bool) -> std::io::Result<TcpListener> {
+    let attempts = if try_next { PORT_ATTEMPTS } else { 1 };
+    for port in (first.port()..=u16::MAX).take(attempts.into()) {
+        match TcpListener::bind(SocketAddr::new(first.ip(), port)) {
+            Err(error) if error.kind() == std::io::ErrorKind::AddrInUse => continue,
+            result => return result,
+        }
+    }
+    Err(std::io::Error::new(
+        std::io::ErrorKind::AddrInUse,
+        format!(
+            "端口 {} 已被占用（可能有另一个 Pocket Terminal 在运行），请用 --listen 指定其他端口",
+            first.port()
+        ),
+    ))
 }
 
 fn public_address(value: &str) -> Result<url::Url, &'static str> {
@@ -301,10 +326,10 @@ async fn run(options: Options) -> AppResult<()> {
 
     // Bind before tunnelling so an occupied port never exposes another local service.
     let bind = match tailnet {
-        Some(ip) => SocketAddr::new(ip.into(), options.listen.port()),
-        None => options.listen,
+        Some(ip) => SocketAddr::new(ip.into(), options.listen().port()),
+        None => options.listen(),
     };
-    let listener = TcpListener::bind(bind)?;
+    let listener = bind_listener(bind, options.listen.is_none())?;
     listener.set_nonblocking(true)?;
     let address = listener.local_addr()?;
     let handle = axum_server::Handle::new();
@@ -481,6 +506,16 @@ async fn run(options: Options) -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn default_port_moves_on_when_taken_but_an_explicit_one_does_not() {
+        let taken = TcpListener::bind("127.0.0.1:0").unwrap();
+        let first = taken.local_addr().unwrap();
+        let next = bind_listener(first, true).unwrap();
+        assert_ne!(next.local_addr().unwrap().port(), first.port());
+        let error = bind_listener(first, false).unwrap_err();
+        assert_eq!(error.kind(), std::io::ErrorKind::AddrInUse);
+    }
 
     #[test]
     fn public_modes_reject_unsafe_and_conflicting_configuration() {
